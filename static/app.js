@@ -343,7 +343,7 @@ document.getElementById("btn-next-week").onclick = () => {
 
 function renderCalendar(year, month, selectedDate = null) {
   const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0);
+  const lastDay = new Date(year, month + 1, 1);
   const startDate = new Date(firstDay);
   startDate.setDate(startDate.getDate() - firstDay.getDay());
   
@@ -394,28 +394,30 @@ function renderCalendar(year, month, selectedDate = null) {
   const today = getDateString(new Date());
   
   for (let i = 0; i < 42; i++) {
+    const cellDate = new Date(currentDate); // ✅ snapshot here
+
     const el = document.createElement("button");
     el.className = "calendar-day";
-    el.textContent = currentDate.getDate();
+    el.textContent = cellDate.getDate();
     el.type = "button";
-    
-    const dateStr = getDateString(currentDate);
-    if (currentDate.getMonth() !== month) el.classList.add("other-month");
+
+    const dateStr = getDateString(cellDate);
+
+    if (cellDate.getMonth() !== month) el.classList.add("other-month");
     if (dateStr === today) el.classList.add("today");
     if (dateStr === selectedDate) el.classList.add("selected");
-    
+
     el.onclick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const clickedDate = new Date(currentDate);
-      const clickedDateStr = getDateString(clickedDate);
+      const clickedDateStr = getDateString(cellDate);
       document.getElementById("em-date").value = clickedDateStr;
-      document.getElementById("em-date-display").value = formatDateDisplay(clickedDateStr);
+      document.getElementById("em-date-display").value =
+        formatDateDisplay(clickedDateStr);
       hide("em-calendar-picker");
     };
-    
+
     daysDiv.appendChild(el);
-    currentDate.setDate(currentDate.getDate() + 1);
+
+    currentDate.setDate(currentDate.getDate() + 1); // move AFTER snapshot
   }
   
   container.innerHTML = "";
@@ -513,6 +515,14 @@ function showTimePicker(fieldId) {
     div.dataset.value = p;
     periodScroll.appendChild(div);
   });
+  // After populating hours
+attachClickSelection(hourScroll);
+
+// After populating minutes
+attachClickSelection(minuteScroll);
+
+// After populating period
+attachClickSelection(periodScroll);
   
   // Scroll to selected
   setTimeout(() => {
@@ -532,39 +542,24 @@ function scrollToItem(scrollContainer, value) {
   }
 }
 
-function updatePickerSelection(scrollContainer) {
+function attachClickSelection(scrollContainer) {
   const items = scrollContainer.querySelectorAll(".time-picker-item");
-  items.forEach(item => item.classList.remove("selected"));
-  
-  // Find the item closest to the center
-  const centerPos = scrollContainer.scrollTop + scrollContainer.clientHeight / 2;
-  let closest = items[0];
-  let closestDist = Math.abs(closest.offsetTop + closest.clientHeight / 2 - centerPos);
-  
+
   items.forEach(item => {
-    const itemCenter = item.offsetTop + item.clientHeight / 2;
-    const dist = Math.abs(itemCenter - centerPos);
-    if (dist < closestDist) {
-      closest = item;
-      closestDist = dist;
-    }
+    item.onclick = () => {
+      // Remove selection from siblings
+      items.forEach(i => i.classList.remove("selected"));
+
+      // Add to clicked item
+      item.classList.add("selected");
+
+      // Optional: keep it centered visually
+      item.scrollIntoView({ block: "center", behavior: "smooth" });
+    };
   });
-  
-  closest.classList.add("selected");
 }
 
-// Scroll selection tracking - update on scroll
-document.getElementById("hour-scroll").addEventListener("scroll", function() {
-  updatePickerSelection(this);
-});
 
-document.getElementById("minute-scroll").addEventListener("scroll", function() {
-  updatePickerSelection(this);
-});
-
-document.getElementById("period-scroll").addEventListener("scroll", function() {
-  updatePickerSelection(this);
-});
 
 document.getElementById("time-picker-confirm").onclick = () => {
   const hourScroll = document.getElementById("hour-scroll");
