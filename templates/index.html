@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskTracker</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1 class="logo">TaskTracker</h1>
+      <button class="btn-icon" id="btn-new-project" title="New project">+</button>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-view="projects" id="nav-projects-tab">Projects</button>
+      <button class="nav-tab" data-view="daily" id="nav-daily-tab">Daily Entries</button>
+    </div>
+    <ul class="project-list" id="project-list"></ul>
+  </aside>
+
+  <!-- Main -->
+  <main class="main" id="main">
+    <div class="empty-state" id="empty-state">
+      <p>Select or create a project to get started.</p>
+    </div>
+
+    <!-- Project view (hidden until a project is selected) -->
+    <div class="project-view hidden" id="project-view">
+      <header class="project-header">
+        <div class="project-title-row">
+          <span class="project-dot" id="project-dot"></span>
+          <h2 id="project-name"></h2>
+          <button class="btn-sm btn-ghost" id="btn-edit-project">Edit</button>
+          <button class="btn-sm btn-ghost danger" id="btn-delete-project">Delete</button>
+        </div>
+        <p class="project-desc" id="project-desc"></p>
+
+        <!-- Links section -->
+        <div class="links-section">
+          <span class="section-label">Links</span>
+          <ul class="link-list" id="project-link-list"></ul>
+          <button class="btn-sm btn-ghost" id="btn-add-project-link">+ Add link</button>
+        </div>
+      </header>
+
+      <!-- Task controls -->
+      <div class="task-controls">
+        <div class="filter-tabs" id="filter-tabs">
+          <button class="tab active" data-status="">All</button>
+          <button class="tab" data-status="todo">To Do</button>
+          <button class="tab" data-status="in_progress">In Progress</button>
+          <button class="tab" data-status="done">Done</button>
+        </div>
+        <button class="btn btn-primary" id="btn-new-task">+ New Task</button>
+      </div>
+
+      <ul class="task-list" id="task-list"></ul>
+    </div>
+
+    <!-- Daily Entries view (hidden until selected) -->
+    <div class="daily-view hidden" id="daily-view">
+      <header class="daily-header">
+        <div class="daily-header-content">
+          <h2>Daily Entries</h2>
+          <div class="weekly-hours-display">
+            <span class="weekly-label">This Week:</span>
+            <span class="weekly-total" id="weekly-hours-total">0 hrs</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btn-new-entry">+ New Entry</button>
+      </header>
+
+      <div class="daily-entries-container">
+        <div class="week-navigation">
+          <button class="btn btn-ghost" id="btn-prev-week">← Previous Week</button>
+          <span class="week-display" id="week-display"></span>
+          <button class="btn btn-ghost" id="btn-next-week">Next Week →</button>
+        </div>
+        <ul class="daily-list" id="daily-list"></ul>
+      </div>
+    </div>
+</div>
+
+<!-- ── Modals ─────────────────────────────────────────────────────────────── -->
+
+<!-- Project modal -->
+<div class="modal-backdrop hidden" id="project-modal-backdrop">
+  <div class="modal">
+    <h3 id="project-modal-title">New Project</h3>
+    <label>Name <input type="text" id="pm-name" placeholder="Project name" /></label>
+    <label>Description <textarea id="pm-desc" rows="2" placeholder="Optional description"></textarea></label>
+    <label>Color <input type="color" id="pm-color" value="#6366f1" /></label>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="pm-save">Save</button>
+      <button class="btn btn-ghost" id="pm-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Task modal -->
+<div class="modal-backdrop hidden" id="task-modal-backdrop">
+  <div class="modal">
+    <h3 id="task-modal-title">New Task</h3>
+    <label>Title <input type="text" id="tm-title" placeholder="Task title" /></label>
+    <label>Description <textarea id="tm-desc" rows="2" placeholder="Optional notes"></textarea></label>
+    <div class="row-2">
+      <label>Status
+        <select id="tm-status">
+          <option value="todo">To Do</option>
+          <option value="in_progress">In Progress</option>
+          <option value="done">Done</option>
+        </select>
+      </label>
+      <label>Priority
+        <select id="tm-priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+    </div>
+    <label>Due date <input type="date" id="tm-due" /></label>
+
+    <!-- Task links -->
+    <div class="task-links-section hidden" id="task-links-section">
+      <span class="section-label">Links</span>
+      <ul class="link-list" id="task-link-list"></ul>
+      <button class="btn-sm btn-ghost" id="btn-add-task-link">+ Add link</button>
+    </div>
+
+    <!-- Task images -->
+    <div class="task-images-section hidden" id="task-images-section">
+      <span class="section-label">Images</span>
+      <div class="image-gallery" id="task-image-gallery"></div>
+      <label class="btn-sm btn-ghost image-upload-label">
+        + Add image
+        <input type="file" id="tm-image-input" accept="image/*" />
+      </label>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="tm-save">Save</button>
+      <button class="btn btn-ghost" id="tm-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Link modal -->
+<div class="modal-backdrop hidden" id="link-modal-backdrop">
+  <div class="modal modal-sm">
+    <h3>Add Link</h3>
+    <label>URL <input type="url" id="lm-url" placeholder="https://..." /></label>
+    <label>Title <input type="text" id="lm-title" placeholder="Optional label" /></label>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="lm-save">Add</button>
+      <button class="btn btn-ghost" id="lm-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Daily Entry modal -->
+<div class="modal-backdrop hidden" id="entry-modal-backdrop">
+  <div class="modal">
+    <h3 id="entry-modal-title">New Daily Entry</h3>
+    
+    <!-- Date picker -->
+    <label>Date
+      <div class="date-picker-input" id="em-date-picker-input">
+        <input type="text" id="em-date-display" placeholder="Select date" readonly />
+        <button type="button" class="btn-icon-sm">📅</button>
+      </div>
+      <input type="hidden" id="em-date" required />
+    </label>
+    <div class="calendar-picker hidden" id="em-calendar-picker"></div>
+    
+    <!-- Time pickers -->
+    <div class="row-2">
+      <label>Time In
+        <div class="time-picker-input" id="em-time-in-input">
+          <input type="text" id="em-time-in-display" placeholder="--:--" readonly />
+          <button type="button" class="btn-icon-sm">🕐</button>
+        </div>
+        <input type="hidden" id="em-time-in" />
+      </label>
+      <label>Lunch In
+        <div class="time-picker-input" id="em-lunch-in-input">
+          <input type="text" id="em-lunch-in-display" placeholder="--:--" readonly />
+          <button type="button" class="btn-icon-sm">🕐</button>
+        </div>
+        <input type="hidden" id="em-lunch-in" />
+      </label>
+    </div>
+    <div class="row-2">
+      <label>Lunch Out
+        <div class="time-picker-input" id="em-lunch-out-input">
+          <input type="text" id="em-lunch-out-display" placeholder="--:--" readonly />
+          <button type="button" class="btn-icon-sm">🕐</button>
+        </div>
+        <input type="hidden" id="em-lunch-out" />
+      </label>
+      <label>Time Out
+        <div class="time-picker-input" id="em-time-out-input">
+          <input type="text" id="em-time-out-display" placeholder="--:--" readonly />
+          <button type="button" class="btn-icon-sm">🕐</button>
+        </div>
+        <input type="hidden" id="em-time-out" />
+      </label>
+    </div>
+    
+    <label>Total Hours Worked <input type="number" id="em-total-hours" step="0.25" readonly /></label>
+    <label>Accomplishments <textarea id="em-accomplishments" rows="4" placeholder="Record all accomplishments for this day..."></textarea></label>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="em-save">Save</button>
+      <button class="btn btn-ghost" id="em-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Time picker popup -->
+<div class="time-picker-popup hidden" id="time-picker-popup">
+  <div class="time-picker-header">Select Time</div>
+  <div class="time-picker-body">
+    <div class="time-picker-column">
+      <div class="time-picker-label">Hour</div>
+      <div class="time-picker-scroll" id="hour-scroll"></div>
+    </div>
+    <div class="time-picker-column">
+      <div class="time-picker-label">Minute</div>
+      <div class="time-picker-scroll" id="minute-scroll"></div>
+    </div>
+    <div class="time-picker-column">
+      <div class="time-picker-label">Period</div>
+      <div class="time-picker-scroll" id="period-scroll"></div>
+    </div>
+  </div>
+  <div class="time-picker-footer">
+    <button type="button" class="btn btn-ghost" id="time-picker-cancel">Cancel</button>
+    <button type="button" class="btn btn-primary" id="time-picker-confirm">Confirm</button>
+  </div>
+</div>
+
+<!-- Image lightbox -->
+<div id="lightbox" class="lightbox hidden">
+  <button class="lightbox-close" id="lightbox-close" title="Close (Esc)">×</button>
+  <div class="lightbox-controls">
+    <button id="lb-zoom-out" title="Zoom out">−</button>
+    <span id="lb-zoom-label">100%</span>
+    <button id="lb-zoom-in" title="Zoom in">+</button>
+    <button id="lb-reset" title="Reset">↺</button>
+  </div>
+  <div class="lightbox-stage" id="lightbox-stage">
+    <img id="lightbox-img" src="" alt="" draggable="false" />
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
