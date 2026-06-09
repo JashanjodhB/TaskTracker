@@ -611,7 +611,7 @@ function openEntryModal(entry = null) {
   
   const timeFields = ["em-time-in", "em-lunch-in", "em-lunch-out", "em-time-out"];
   timeFields.forEach(id => {
-    const value = entry?.[id.replace("em-", "")] || "";
+    const value = entry?.[id.replace("em-", "").replace(/-/g, "_")] || "";
     document.getElementById(id).value = value;
     document.getElementById(id + "-display").value = value ? formatTime12Hour(value) : "--:-- --";
   });
